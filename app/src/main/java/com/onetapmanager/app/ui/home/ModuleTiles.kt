@@ -14,12 +14,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Assessment
-import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Receipt
-import androidx.compose.material.icons.outlined.ReviewsOutlined
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -38,12 +38,12 @@ data class ModuleTile(
 )
 
 val moduleTiles = listOf(
-    ModuleTile("sales", "Sales", Icons.Outlined.Assessment),
-    ModuleTile("supply", "Supply", Icons.Outlined.Inventory2),
-    ModuleTile("products", "Products", Icons.Outlined.Category),
-    ModuleTile("orders", "Orders", Icons.Outlined.Receipt),
-    ModuleTile("complaints", "Complaints", Icons.Outlined.ReviewsOutlined),
-    ModuleTile("marketing", "Marketing", Icons.Outlined.Campaign)
+    ModuleTile("sales", "Sales", Icons.Filled.Star),
+    ModuleTile("supply", "Supply", Icons.Filled.ShoppingCart),
+    ModuleTile("products", "Products", Icons.Filled.List),
+    ModuleTile("orders", "Orders", Icons.Filled.Email),
+    ModuleTile("complaints", "Complaints", Icons.Filled.Warning),
+    ModuleTile("marketing", "Marketing", Icons.Filled.Share)
 )
 
 @Composable

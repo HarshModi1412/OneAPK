@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,7 +87,7 @@ fun ImportSheet(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(Icons.Outlined.FileUpload, contentDescription = null)
+                        Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(modifier = Modifier.padding(4.dp))
                         Text("Choose file")
                     }
@@ -101,7 +101,7 @@ fun ImportSheet(
 
                 is ImportState.Success -> {
                     Icon(
-                        Icons.Outlined.CheckCircle,
+                        Icons.Filled.CheckCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.height(48.dp)
