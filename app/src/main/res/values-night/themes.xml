@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A dark parent, not just dark colours: it is what makes the page's
+     prefers-color-scheme answer "dark" when the phone is in dark mode. -->
+<resources>
+    <style name="Theme.OneTapManager" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/page_background</item>
+    </style>
+</resources>

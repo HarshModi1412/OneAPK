@@ -54,15 +54,10 @@ chaquopy {
     defaultConfig {
         version = "3.12"
 
+        // The web app's libraries, every one pinned. See the notes in that file.
         pip {
-            install("pandas")
-            install("numpy")
-            install("requests")
-            install("Pillow")
-        }
-
-        pyc {
-            src = false
+            options("--no-deps")
+            install("-r", "requirements-android.txt")
         }
     }
 }
@@ -82,12 +77,16 @@ dependencies {
     // Lifecycle + ViewModel
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
 
     // Activity
     implementation("androidx.activity:activity-compose:1.8.2")
 
     // Core
     implementation("androidx.core:core-ktx:1.12.0")
+
+    // The web app's screen: file saving and theme messages from the page
+    implementation("androidx.webkit:webkit:1.10.0")
 
     // WorkManager
     implementation("androidx.work:work-runtime-ktx:2.9.0")

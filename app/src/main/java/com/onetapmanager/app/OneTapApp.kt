@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
-import com.onetapmanager.app.data.PrefsStore
 import com.onetapmanager.app.worker.WorkScheduler
 
 class OneTapApp : Application() {
@@ -16,14 +15,6 @@ class OneTapApp : Application() {
         if (!Python.isStarted()) {
             Python.start(AndroidPlatform(this))
         }
-
-        val prefs = PrefsStore(this)
-        val py = Python.getInstance()
-        val bootstrap = py.getModule("android_bootstrap")
-
-        val sbUrl = prefs.getSupabaseUrl() ?: ""
-        val sbKey = prefs.getSupabaseKey() ?: ""
-        bootstrap.callAttr("init", filesDir.absolutePath, sbUrl, sbKey)
 
         createNotificationChannel()
         WorkScheduler.scheduleDailyRefresh(this)

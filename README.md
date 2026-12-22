@@ -1,0 +1,44 @@
+# One Tap Manager for Android
+
+The same One Tap Manager as the website: the same pages, the same styling
+(`smart.css`, `ios.css`, `journey.css`) and the same backend, running on the phone.
+
+## After changing the web app
+
+```
+python tools/sync_from_art.py
+```
+
+This copies the web app from `../Art` and checks that every file is identical.
+To only check, add `--check`. Never edit `backend/` or `Smart CafeX/` in this
+project; the next copy replaces them.
+
+## Building
+
+Push to GitHub. The "Android app" workflow builds the APK, then opens it on an
+emulator and checks that the real sign-in page appears with the iOS styling.
+Download it from the run's **OneTapManager-apk** artifact.
+
+To build on a computer: Java 17, Python 3.12 and the Android SDK, then
+`./gradlew assembleDebug`.
+
+## Before you share the app
+
+Fill in `PUBLIC_SETTINGS` in `app/src/main/python/phone_server.py` with the business
+name, address and contacts from the website's Render dashboard. The legal pages use
+them. Never put keys there.
+
+## How it fits together
+
+| Part | What it does |
+|---|---|
+| `app/src/main/python/backend`, `Smart CafeX`, `data` | The web app, copied exactly |
+| `app/src/main/python/phone_server.py` | Runs it on the phone, only for this app |
+| `app/requirements-android.txt` | Its libraries, at versions that exist for Android |
+| `python/jiter.py` | Stands in for the one needed library with no Android build |
+| `MainActivity.kt`, `web/` | The screen, file picker, camera, downloads, links |
+| `worker/` | Runs the website's scheduled job once a day |
+| `ui/`, `bridge/`, `data/` (Kotlin) | The earlier hand-written screens. No longer opened |
+
+What needs the public website, and so cannot work from a phone alone, is listed in
+`Art/docs/designs/android-exact-copy.md` under Limits.
