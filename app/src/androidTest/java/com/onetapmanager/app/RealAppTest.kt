@@ -20,27 +20,38 @@ class RealAppTest {
     @Test
     fun opensTheWebAppWithIosStyling() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            // The first launch unpacks Python and the backend, which is slow on an emulator.
-            val giveUp = SystemClock.elapsedRealtime() + TimeUnit.MINUTES.toMillis(5)
-            var seen = ask(scenario)
-            while (seen != EXPECTED && SystemClock.elapsedRealtime() < giveUp) {
-                SystemClock.sleep(2000)
-                seen = ask(scenario)
-            }
-            assertEquals(EXPECTED, seen)
+            assertEquals(SIGN_IN_PAGE, waitFor(scenario, SIGN_IN_PAGE, PAGE))
         }
     }
 
-    /** Page title, whether smart.js ran, and the accent colour, which smart.css and ios.css disagree on. */
-    private fun ask(scenario: ActivityScenario<MainActivity>): String {
+    /** Signing up and the sales sums use the compiled libraries (cryptography, pandas, numpy). */
+    @Test
+    fun signsUpAndAddsUpSales() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            assertEquals(SIGN_IN_PAGE, waitFor(scenario, SIGN_IN_PAGE, PAGE))
+            ask(scenario, USE_THE_APP)
+            assertEquals(SALES, waitFor(scenario, SALES, "[window.phoneTest || \"waiting\"]"))
+        }
+    }
+
+    private fun waitFor(scenario: ActivityScenario<MainActivity>, wanted: String, js: String): String {
+        // The first launch unpacks Python and the backend, which is slow on an emulator.
+        val giveUp = SystemClock.elapsedRealtime() + TimeUnit.MINUTES.toMillis(5)
+        var seen = ask(scenario, js)
+        while (seen != wanted && SystemClock.elapsedRealtime() < giveUp) {
+            SystemClock.sleep(2000)
+            seen = ask(scenario, js)
+        }
+        return seen
+    }
+
+    /** Runs [js], which must give a list, and joins the list with "|". */
+    private fun ask(scenario: ActivityScenario<MainActivity>, js: String): String {
         var answer = ""
         val done = CountDownLatch(1)
         scenario.onActivity { activity ->
             val web = find(activity.window.decorView) ?: return@onActivity done.countDown()
-            web.evaluateJavascript(
-                """[document.title, typeof window.openJourney,
-                    getComputedStyle(document.documentElement).getPropertyValue("--primary-fill").trim()]"""
-            ) {
+            web.evaluateJavascript(js) {
                 answer = JSONArray(if (it == "null") "[]" else it).join("|").replace("\"", "")
                 done.countDown()
             }
@@ -56,6 +67,27 @@ class RealAppTest {
     }
 
     private companion object {
-        const val EXPECTED = "One Tap Manager: Smart|function|#0071e3"
+        /** Page title, whether smart.js ran, and the accent colour, which smart.css and ios.css disagree on. */
+        const val PAGE = """[document.title, typeof window.openJourney,
+            getComputedStyle(document.documentElement).getPropertyValue("--primary-fill").trim()]"""
+        const val SIGN_IN_PAGE = "One Tap Manager: Smart|function|#0071e3"
+
+        const val USE_THE_APP = """(async () => {
+            const call = async (method, path, token, body) => {
+                const r = await fetch(path, { method, body: body && JSON.stringify(body), headers: {
+                    "Content-Type": "application/json", "X-Session-Id": "phone-test", "Authorization": "Bearer " + token } });
+                if (!r.ok) throw new Error(path + " " + r.status + " " + (await r.text()).slice(0, 300));
+                return r.json();
+            };
+            const { token } = await call("POST", "/api/register", "", { email: "phone-test@example.com",
+                password: "Correct-horse-9!", consent: { terms: true } });
+            await call("POST", "/api/demo", token);
+            const { kpis } = await call("GET", "/api/analytics", token);
+            const { segments } = await call("GET", "/api/rfm", token);
+            window.phoneTest = [kpis.revenue, kpis.orders, kpis.customers, ...segments.values].join(" ");
+        })().catch((e) => { window.phoneTest = "failed: " + e.message; }); []"""
+
+        /** What the website works out from the same sample data: sales, orders, customers, then each segment. */
+        const val SALES = "1106793 726 359 102 81 72 63 41"
     }
 }
