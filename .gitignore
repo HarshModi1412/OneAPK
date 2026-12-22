@@ -9,3 +9,8 @@
 .cxx
 local.properties
 /app/build
+
+# Signing keys never go in git
+*.p12
+*.jks
+*.keystore

@@ -22,6 +22,19 @@ Download it from the run's **OneTapManager-apk** artifact.
 To build on a computer: Java 17, Python 3.12 and the Android SDK, then
 `./gradlew assembleDebug`.
 
+### Signing
+
+GitHub signs each APK with a temporary key. Before installing one, download it and run:
+
+```
+python tools/sign_apk.py
+```
+
+That writes `OneTapManager.apk` to Downloads, signed with the permanent key, so it
+updates the installed app and keeps its data. The key is in
+`D:\Claude\OneTapManager-signing`, not in git. Keep a backup: without it, installed
+apps cannot be updated.
+
 ## Before you share the app
 
 Fill in `PUBLIC_SETTINGS` in `app/src/main/python/phone_server.py` with the business
