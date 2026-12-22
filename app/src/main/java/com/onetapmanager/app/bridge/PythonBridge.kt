@@ -10,6 +10,30 @@ object PythonBridge {
     private fun module(name: String): PyObject =
         Python.getInstance().getModule("backend.core.$name")
 
+    // -- Auth (offline) --------------------------------------------------
+
+    suspend fun localLogin(email: String, password: String): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val auth = module("auth")
+                val result = auth.callAttr("verify_login", email, password)
+                result.toJava(Boolean::class.java)
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+    suspend fun localRegister(email: String, password: String): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val auth = module("auth")
+                val result = auth.callAttr("register_user", email, password)
+                result.toJava(Boolean::class.java)
+            } catch (_: Exception) {
+                false
+            }
+        }
+
     // -- Today -----------------------------------------------------------
 
     suspend fun todayBuild(email: String, limit: Int = 4): List<TodayItem> =

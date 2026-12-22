@@ -48,6 +48,30 @@ class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
         }
     }
 
+    fun onRegister() {
+        if (email.value.isBlank() || password.value.isBlank()) {
+            _error.value = "Email and password are required"
+            return
+        }
+
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+
+            val result = auth.register(
+                email = email.value,
+                password = password.value,
+                rememberDevice = rememberDevice.value
+            )
+
+            result.fold(
+                onSuccess = { _loginSuccess.value = true },
+                onFailure = { _error.value = it.message ?: "Registration failed" }
+            )
+            _isLoading.value = false
+        }
+    }
+
     class Factory(private val auth: AuthRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

@@ -159,6 +159,16 @@ fun LoginScreen(
                         Text("Sign in")
                     }
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                androidx.compose.material3.TextButton(
+                    onClick = { viewModel.onRegister() },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isLoading
+                ) {
+                    Text("New here? Create account")
+                }
             }
         }
     }
