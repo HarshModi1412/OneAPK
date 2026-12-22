@@ -11,6 +11,7 @@ class AuthRepository(private val prefs: PrefsStore) {
     }
 
     fun getEmail(): String? = prefs.getEmail()
+    fun getPlan(): String = prefs.getPlan()
 
     suspend fun login(
         email: String,
@@ -22,10 +23,12 @@ class AuthRepository(private val prefs: PrefsStore) {
             val ok = PythonBridge.localLogin(cleanEmail, password)
 
             if (ok) {
+                val plan = PythonBridge.getUserPlan(cleanEmail)
                 prefs.setEmail(cleanEmail)
                 prefs.setToken("local")
                 prefs.setRemembered(rememberDevice)
-                Result.success("local")
+                prefs.setPlan(plan)
+                Result.success(plan)
             } else {
                 Result.failure(Exception("Invalid email or password"))
             }
@@ -47,7 +50,8 @@ class AuthRepository(private val prefs: PrefsStore) {
                 prefs.setEmail(cleanEmail)
                 prefs.setToken("local")
                 prefs.setRemembered(rememberDevice)
-                Result.success("local")
+                prefs.setPlan("free")
+                Result.success("free")
             } else {
                 Result.failure(Exception("Account already exists"))
             }

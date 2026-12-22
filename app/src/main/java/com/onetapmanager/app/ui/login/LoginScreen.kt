@@ -1,5 +1,6 @@
 package com.onetapmanager.app.ui.login
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +22,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,9 +56,9 @@ fun LoginScreen(
     onLoginSuccess: () -> Unit,
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory(auth))
 ) {
+    val context = LocalContext.current
     val email by viewModel.email.collectAsState()
     val password by viewModel.password.collectAsState()
-    val rememberDevice by viewModel.rememberDevice.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
     val loginSuccess by viewModel.loginSuccess.collectAsState()
@@ -69,45 +70,30 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .background(
                 Brush.radialGradient(
                     colors = listOf(
                         BrandPrimary.copy(alpha = 0.10f),
                         Color.Transparent
                     ),
-                    center = Offset(0.5f, -0.1f),
+                    center = Offset(540f, -60f),
                     radius = 1200f
                 )
-            )
-            .background(MaterialTheme.colorScheme.background),
+            ),
         contentAlignment = Alignment.Center
     ) {
-        Box(
+        Card(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            BrandPrimary.copy(alpha = 0.10f),
-                            Color.Transparent
-                        ),
-                        center = Offset(540f, -60f),
-                        radius = 1200f
-                    )
-                ),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 28.dp, vertical = 30.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 28.dp, vertical = 30.dp)) {
 
                     // Brand row: logo chip + name
                     Row(
@@ -278,16 +264,23 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Forgot password
-                    Text(
-                        text = "Forgot your password?",
-                        fontSize = 11.5.sp,
-                        color = MutedText,
-                        textAlign = TextAlign.Center,
+                    TextButton(
+                        onClick = {
+                            Toast.makeText(
+                                context,
+                                "Password reset coming soon. Contact support for now.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        },
                         modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
+                    ) {
+                        Text(
+                            text = "Forgot your password?",
+                            fontSize = 11.5.sp,
+                            color = MutedText,
+                            textAlign = TextAlign.Center
+                        )
+                    }
 
                     // New here? Create a free account
                     Row(
@@ -317,4 +310,3 @@ fun LoginScreen(
             }
         }
     }
-}

@@ -34,6 +34,28 @@ object PythonBridge {
             }
         }
 
+    suspend fun getUserPlan(email: String): String =
+        withContext(Dispatchers.IO) {
+            try {
+                val auth = module("auth")
+                val result = auth.callAttr("get_user_plan", email)
+                result.toString()
+            } catch (_: Exception) {
+                "free"
+            }
+        }
+
+    suspend fun configureSupabase(url: String, key: String): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val bootstrap = Python.getInstance().getModule("android_bootstrap")
+                val result = bootstrap.callAttr("configure_supabase", url, key)
+                result.toJava(Boolean::class.java)
+            } catch (_: Exception) {
+                false
+            }
+        }
+
     // -- Today -----------------------------------------------------------
 
     suspend fun todayBuild(email: String, limit: Int = 4): List<TodayItem> =

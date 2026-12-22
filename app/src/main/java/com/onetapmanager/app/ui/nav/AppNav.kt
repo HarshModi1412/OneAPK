@@ -1,13 +1,19 @@
 package com.onetapmanager.app.ui.nav
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -15,6 +21,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.onetapmanager.app.data.AuthRepository
 import com.onetapmanager.app.data.PrefsStore
+import com.onetapmanager.app.ui.account.AccountScreen
+import com.onetapmanager.app.ui.approvals.ApprovalsScreen
 import com.onetapmanager.app.ui.home.HomeScreen
 import com.onetapmanager.app.ui.login.LoginScreen
 import com.onetapmanager.app.ui.sales.SalesScreen
@@ -30,6 +38,7 @@ fun AppNav() {
 
     val startDestination = if (auth.isLoggedIn()) "home" else "login"
     val showBottomBar = currentRoute in listOf("home", "approvals", "account")
+    val email = auth.getEmail() ?: ""
 
     Scaffold(
         bottomBar = {
@@ -67,7 +76,7 @@ fun AppNav() {
 
             composable("home") {
                 HomeScreen(
-                    email = auth.getEmail() ?: "",
+                    email = email,
                     onNavigateToModule = { module ->
                         navController.navigate(module)
                     }
@@ -75,30 +84,57 @@ fun AppNav() {
             }
 
             composable("approvals") {
-                PlaceholderScreen("Approvals")
+                ApprovalsScreen(email = email)
             }
 
             composable("account") {
-                PlaceholderScreen("Account")
+                AccountScreen(
+                    prefs = prefs,
+                    onLogout = {
+                        navController.navigate("login") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
             }
 
             composable("sales") {
                 SalesScreen(
-                    email = auth.getEmail() ?: "",
+                    email = email,
                     onBack = { navController.popBackStack() }
                 )
             }
 
-            composable("supply") { PlaceholderScreen("Supply") }
-            composable("products") { PlaceholderScreen("Products") }
-            composable("orders") { PlaceholderScreen("Orders") }
-            composable("complaints") { PlaceholderScreen("Complaints") }
-            composable("marketing") { PlaceholderScreen("Marketing") }
+            // All module routes — placeholder until full screens are built
+            val placeholderRoutes = listOf(
+                "subcategory", "orders", "products", "inventory", "supply",
+                "brand", "studio", "social", "site", "marketing",
+                "review", "complaints", "strategy", "gst"
+            )
+            placeholderRoutes.forEach { route ->
+                composable(route) {
+                    ModulePlaceholder(
+                        name = route.replaceFirstChar { it.uppercase() },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PlaceholderScreen(name: String) {
-    Text("$name — coming soon")
+private fun ModulePlaceholder(name: String, onBack: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "$name\nFull module coming soon",
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(32.dp)
+        )
+    }
 }

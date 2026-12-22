@@ -16,27 +16,35 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
 private val LightColors = lightColorScheme(
-    primary = Blue600,
-    onPrimary = BackgroundLight,
-    primaryContainer = Blue100,
-    secondary = Gray600,
+    primary = PrimaryLight,
+    onPrimary = SurfaceLight,
+    primaryContainer = PrimarySoft,
+    secondary = Text2Light,
     background = BackgroundLight,
     surface = SurfaceLight,
-    error = Red500,
-    onBackground = Gray900,
-    onSurface = Gray900
+    surfaceVariant = Surface2Light,
+    error = RedLight,
+    onBackground = TextLight,
+    onSurface = TextLight,
+    onSurfaceVariant = MutedLight,
+    outline = BorderLight,
+    outlineVariant = BorderLight
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Blue600,
-    onPrimary = BackgroundLight,
-    primaryContainer = Blue700,
-    secondary = Gray400,
+    primary = PrimaryDark,
+    onPrimary = SurfaceDark,
+    primaryContainer = PrimarySoftDark,
+    secondary = Text2Dark,
     background = BackgroundDark,
     surface = SurfaceDark,
-    error = Red500,
-    onBackground = OnSurfaceDark,
-    onSurface = OnSurfaceDark
+    surfaceVariant = Surface2Dark,
+    error = RedDark,
+    onBackground = TextDark,
+    onSurface = TextDark,
+    onSurfaceVariant = MutedDark,
+    outline = BorderDark,
+    outlineVariant = BorderDark
 )
 
 private val AppTypography = Typography(
@@ -47,7 +55,9 @@ private val AppTypography = Typography(
     bodyLarge = TextStyle(fontSize = 16.sp),
     bodyMedium = TextStyle(fontSize = 14.sp),
     bodySmall = TextStyle(fontSize = 12.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+    labelMedium = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+    labelSmall = TextStyle(fontSize = 11.5.sp)
 )
 
 @Composable
