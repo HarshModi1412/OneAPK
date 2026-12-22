@@ -43,6 +43,14 @@ class ApprovalsViewModel(private val email: String) : ViewModel() {
         _insights.value = _insights.value.filter { it.id != id }
     }
 
+    fun later(id: String) {
+        val current = _insights.value.toMutableList()
+        val item = current.find { it.id == id } ?: return
+        current.remove(item)
+        current.add(item)
+        _insights.value = current
+    }
+
     class Factory(private val email: String) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
