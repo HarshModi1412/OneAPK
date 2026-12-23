@@ -1350,6 +1350,14 @@ td { color: var(--text-2); }
 .theme-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; cursor: pointer; transition: border-color .18s, transform .18s, box-shadow .18s; }
 .theme-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--border-strong); }
 .theme-card.sel { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.theme-grid.big { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+@media (min-width: 1000px) { .theme-grid.big { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tc-shot { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--border); }
+.theme-older { margin-top: 24px; }
+.theme-older summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.theme-older summary::before { content: "+"; width: 22px; font-size: 1.25rem; font-weight: 500; }
+.theme-older[open] summary::before { content: "\2212"; }
+.theme-older[open] summary { margin-bottom: 10px; }
 .tc-mock { height: 154px; border-bottom: 1px solid; padding: 13px 15px; display: flex; flex-direction: column; gap: 9px; }
 .tc-row { display: flex; align-items: center; gap: 6px; }
 .tc-dot { width: 13px; height: 13px; border-radius: 4px; display: block; }

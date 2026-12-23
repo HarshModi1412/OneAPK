@@ -43,6 +43,11 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      # These tests sign up made-up people. They must never do that in the real project.
+      - name: Keep the tests away from the real accounts
+        run: |
+          sed -i 's/^SUPABASE_PROJECT = .*/SUPABASE_PROJECT = ""/' app/src/main/python/phone_server.py
+          tr -d '\r' < app/src/main/python/phone_server.py | grep -qx 'SUPABASE_PROJECT = ""'
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules

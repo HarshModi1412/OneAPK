@@ -10734,12 +10734,13 @@ function setupGate() {
 
 /* ============================== STEP 2: THEME ============================ */
 function stepTheme() {
-  const cards = _siteMeta.themes.map((t) => {
+  const card = (t) => {
     const sel = _site.theme === t.id;
     const p = t.light;
     return `
       <div class="theme-card ${sel ? "sel" : ""}" data-theme-pick="${t.id}">
-        <div class="tc-mock" style="background:${p.bg};border-color:${p.border}">
+        ${t.own_layout ? `<img class="tc-shot" src="/smart-static/storefront/previews/${t.id}.webp?v=1" width="880" height="620" alt="A shop using the ${esc(t.label)} design, on a computer and a phone" />`
+        : `<div class="tc-mock" style="background:${p.bg};border-color:${p.border}">
           <div class="tc-row"><span class="tc-dot" style="background:${p.accent}"></span>
             <span class="tc-nav" style="background:${p.border}"></span><span class="tc-nav" style="background:${p.border}"></span></div>
           <div class="tc-title" style="color:${p.ink};font-family:${esc(fontStack(t.fonts.heading))};letter-spacing:${(t.layout.track || 0) / 100}em;text-transform:${t.layout.case === "upper" ? "uppercase" : "none"}">${esc(t.label)}</div>
@@ -10750,17 +10751,22 @@ function stepTheme() {
             <span style="background:${p.surface};border-color:${p.border};border-radius:${Math.min(8, t.layout.radius)}px"></span>
           </div>
           <div class="tc-btn" style="background:${p.accent};color:${p.accent_ink};border-radius:${Math.min(8, t.layout.radius)}px">Shop</div>
-        </div>
+        </div>`}
         <div class="tc-body">
           <div class="tc-head"><b>${esc(t.label)}</b>${sel ? `<span class="chan-pill live">Selected</span>` : ""}</div>
           <div class="muted tiny" style="margin:2px 0 7px;">${esc(t.genre)}</div>
           <p class="muted tiny">${esc(t.blurb)}</p>
-          <div class="motion-chips">${t.motion.map((m) => `<span>${esc(MOTION_LABEL[m] || m)}</span>`).join("")}</div>
+          ${t.own_layout ? "" : `<div class="motion-chips">${t.motion.map((m) => `<span>${esc(MOTION_LABEL[m] || m)}</span>`).join("")}</div>`}
         </div>
       </div>`;
-  }).join("");
-  return `<p class="muted" style="margin:6px 0 16px;">Each theme is a different website, its own layout, type scale and motion, not a colour swap. Pick the closest one; you can change every detail in the next step.</p>
-    <div class="theme-grid">${cards}</div>`;
+  };
+  const fresh = _siteMeta.themes.filter((t) => t.own_layout), older = _siteMeta.themes.filter((t) => !t.own_layout);
+  return `<p class="muted" style="margin:6px 0 16px;">Six designs, each with its own page layout. Pick the one made for what you sell. You can change the words, photos, colours and fonts in the next step.</p>
+    <div class="theme-grid big">${fresh.map(card).join("")}</div>
+    <details class="theme-older" ${older.some((t) => t.id === _site.theme) ? "open" : ""}>
+      <summary>Older designs (${older.length})</summary>
+      <div class="theme-grid">${older.map(card).join("")}</div>
+    </details>`;
 }
 
 const MOTION_LABEL = {
@@ -10967,7 +10973,7 @@ function gFeatured() {
       ${field("Label", "copy.feat_eyebrow", { ph: "Handpicked" })}
       ${field("Heading", "copy.feat_title", { ph: "Featured" })}
     </div>
-    <p class="muted tiny">The first ten products you have listed, in name order.</p>`;
+    <p class="muted tiny">The products you mark as featured in <b>Product Management</b>. If you have marked none, a few are chosen for you.</p>`;
 }
 
 function gStats() {
@@ -11017,7 +11023,7 @@ function gProducts() {
       ${field("Heading", "copy.all_title", { ph: "All products" })}
       ${field("Shop page heading", "copy.shop_title", { ph: "Everything we sell" })}
     </div>
-    ${field("Product layout", "style.card_style", { type: "select", options: [["", `Theme default (${t.layout.grid})`], ["cards", "Cards: square photos in a grid"], ["editorial", "Editorial: tall photos, no borders"], ["list", "List: a menu-style row per product"]] })}
+    ${field("Product layout", "style.card_style", { type: "select", options: [["", t.own_layout ? "The design's own" : `Theme default (${t.layout.grid})`], ["cards", "Cards: square photos in a grid"], ["editorial", "Editorial: tall photos, no borders"], ["list", "List: a menu-style row per product"]] })}
     <p class="muted tiny">Photos, prices and stock live in <b>Product Management</b>. ${fmt(_siteMeta.counts.listed)} product${_siteMeta.counts.listed === 1 ? "" : "s"} listed${_siteMeta.counts.no_image ? `, ${fmt(_siteMeta.counts.no_image)} still without a photo` : ""}.</p>
     <button class="btn ghost sm" id="edToProducts">Open Product Management →</button>`;
 }
@@ -11413,6 +11419,8 @@ function wireStep() {
     _site.style.accent = ""; _site.style.accent_dark = "";
     _site.style.heading_font = ""; _site.style.body_font = "";
     _site.style.radius = null; _site.style.card_style = "";
+    _site.style.accent_font = ""; _site.style.pairing = "";
+    _site.style.heading_weight = null; _site.style.heading_track = null; _site.style.heading_scale = null;
     siteMark();
     // the recommended pairings depend on the theme, so re-rank them
     loadPairings().then(() => { if (_step === "editor") renderStep(); });

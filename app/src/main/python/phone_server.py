@@ -21,6 +21,11 @@ PORT = 8765
 COOKIE = "otm_shell"
 START_TIMEOUT = 60
 
+# The Supabase project with the accounts, such as "https://abcd1234.supabase.co". Its
+# address is public; its keys are not and never belong here. See phone_cloud.py.
+# Empty: accounts and data are kept on this phone only.
+SUPABASE_PROJECT = ""
+
 # What the website shows about the business. The site has these in its Render
 # dashboard, not in git, so fill them in here to make the legal pages match.
 # They are public. Never put a key, password or token here: anyone who has the
@@ -124,7 +129,11 @@ def _load_app(files_dir: str):
     import android_bootstrap
     android_bootstrap.init(files_dir)
     from backend.core import auth
-    auth._sessions = SavedSessions(os.path.join(files_dir, "sessions.json"), auth.SESSION_TTL_DAYS)
+    if SUPABASE_PROJECT:
+        import phone_cloud
+        phone_cloud.install(SUPABASE_PROJECT, files_dir)
+    else:
+        auth._sessions = SavedSessions(os.path.join(files_dir, "sessions.json"), auth.SESSION_TTL_DAYS)
     from backend import main
     return main.app
 
@@ -175,5 +184,8 @@ def run_scheduled_jobs(files_dir: str) -> str:
 def signed_in_email(files_dir: str) -> str:
     """Whoever signed in last on this phone, or "" when nobody is."""
     start(files_dir)
+    if SUPABASE_PROJECT:
+        import phone_cloud
+        return phone_cloud.current_email()
     from backend.core import auth
     return next(reversed(auth._sessions.values()), "")
