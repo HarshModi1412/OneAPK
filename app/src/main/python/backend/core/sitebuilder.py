@@ -266,6 +266,8 @@ ICONS = {
     "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
     # promise strip / product
     "truck": '<path d="M2 7h11v10H2z"/><path d="M13 10h4.5l3.5 3.5V17H13z"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17" cy="18.5" r="1.8"/>',
+    "alert": '<path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5"/><path d="M12 17.3v.1"/>',
+    "settings": '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     "shield": '<path d="M12 3.5 5 6v6c0 4 3 7.2 7 8.5 4-1.3 7-4.5 7-8.5V6l-7-2.5Z"/>',
     "refresh": '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/>',
     "star": '<path d="m12 3.8 2.5 5.3 5.6.8-4 4.1 1 5.8-5.1-2.8-5.1 2.8 1-5.8-4-4.1 5.6-.8L12 3.8Z"/>',

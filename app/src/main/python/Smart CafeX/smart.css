@@ -221,7 +221,7 @@ h1,h2,h3,h4 { margin: 0; color: var(--text); }
    late enough to read as lag. The app draws its own; this removes the
    duplicate. */
 .btn, button, .app-tile, .today-row, .task-item, .ins-card, .cal-post,
-.task-open, .ap-head, [role="button"], a {
+.task-open, .deck-card, [role="button"], a {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -328,19 +328,15 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .theme-switch button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
 
 /* ---------- shell layout ---------- */
-.shell-body { display: grid; grid-template-columns: 1fr 340px; align-items: start; }
+.shell-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .main { padding: 22px max(clamp(16px, 3vw, 30px), env(safe-area-inset-right, 0px))
                  calc(60px + env(safe-area-inset-bottom, 0px))
                  max(clamp(16px, 3vw, 30px), env(safe-area-inset-left, 0px));
         min-width: 0; }
-.approvals { position: sticky; top: 54px; height: calc(100vh - 54px); overflow-y: auto;
-  background: var(--surface); border-left: 1px solid var(--border); padding: 16px 15px; }
-.ap-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.90625rem; }
-.ap-head-actions { display: flex; gap: 6px; }
-.ap-sub { margin: 4px 0 12px; }
-
-.shell-body.no-rail { grid-template-columns: 1fr; }
-.shell-body.no-rail .approvals { display: none; }
+/* Approvals is a page of its own (ios.css has its styles). Its element stays in the
+   shell, so it is shown instead of .main rather than drawn into it. */
+.approvals, .shell-body.ap-page > .main { display: none; }
+.shell-body.ap-page > .approvals { display: block; }
 
 /* ---------- cards ---------- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
@@ -944,8 +940,6 @@ td { color: var(--text-2); }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1000px) {
-  .shell-body { grid-template-columns: 1fr; }
-  .approvals { position: static; height: auto; border-left: none; border-top: 1px solid var(--border); }
 }
 @media (max-width: 720px) {
   .tb-brand span:not(.logo-chip) { display: none; }
@@ -2242,70 +2236,6 @@ input:required:invalid, .fld.req input:placeholder-shown { border-color: var(--p
   border-bottom: 1px solid var(--border); }
 .ap-bulk .btn { flex: 1; }
 
-/* ---------- Swipe (Tinder) mode ---------- */
-.ap-mode-btn { padding: 4px 6px !important; }
-.swipe-mode .ap-sub { display: none; }
-.swipe-counter { text-align: center; font-size: 0.75rem; color: var(--muted); margin-bottom: 12px; font-weight: 600; }
-.swipe-stack { position: relative; min-height: 240px; display: flex; align-items: center; justify-content: center; }
-.swipe-shadow { position: absolute; width: 88%; height: 90%; background: var(--surface-2); border: 1px solid var(--border);
-  border-radius: var(--radius); top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(2deg); opacity: 0.5; }
-.swipe-card { position: relative; width: 100%; background: var(--surface-2); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 16px; cursor: grab; user-select: none; z-index: 2;
-  touch-action: pan-y; }
-.swipe-card:active { cursor: grabbing; }
-.swipe-label { position: absolute; top: 16px; font-size: 1.5rem; font-weight: 800; letter-spacing: 2px;
-  padding: 4px 12px; border-radius: 6px; opacity: 0; pointer-events: none; z-index: 10; }
-.swipe-approve-label { right: 16px; color: #22c55e; border: 3px solid #22c55e; transform: rotate(12deg); }
-.swipe-reject-label { left: 16px; color: #ef4444; border: 3px solid #ef4444; transform: rotate(-12deg); }
-.swipe-mgr { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-.swipe-mgr svg { color: var(--mgr); width: 16px; height: 16px; }
-.swipe-mgr b { font-size: 0.75rem; color: var(--mgr); }
-.swipe-hint { text-align: center; font-size: 0.6875rem; color: var(--muted); margin-top: 12px; opacity: 0.6; }
-.swipe-buttons { display: flex; justify-content: center; gap: 20px; margin-top: 16px; }
-.swipe-btn { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface);
-  display: flex; align-items: center; justify-content: center; font-size: 1.25rem; cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s; }
-.swipe-btn:hover { transform: scale(1.1); }
-.swipe-btn.approve { color: #22c55e; border-color: #22c55e; }
-.swipe-btn.approve:hover { box-shadow: 0 0 12px rgba(34,197,94,0.3); }
-.swipe-btn.reject { color: #ef4444; border-color: #ef4444; }
-.swipe-btn.reject:hover { box-shadow: 0 0 12px rgba(239,68,68,0.3); }
-.swipe-btn.later { color: var(--muted); }
-.swipe-btn.later:hover { box-shadow: 0 0 12px rgba(128,128,128,0.2); }
-
-/* On mobile the swipe card becomes the main interaction — give it room */
-@media (max-width: 900px) {
-  .swipe-mode { padding: 10px 12px !important; border-top: none !important; }
-  .swipe-mode .ap-head { padding: 8px 0; min-height: 36px; }
-  .swipe-mode .ap-head::after { display: none; }
-  .swipe-mode.shut #approvalList { display: block; }
-  .swipe-mode.shut .ap-head-actions { display: flex; }
-  .swipe-stack { min-height: 200px; }
-  .swipe-card { padding: 14px; }
-  .swipe-card .ins-title { font-size: 0.9375rem; }
-  .swipe-card .ins-detail { font-size: 0.8125rem; line-height: 1.5; }
-  .swipe-label { font-size: 1.25rem; }
-  .swipe-buttons { gap: 24px; margin-top: 14px; }
-  .swipe-btn { width: 52px; height: 52px; font-size: 1.375rem;
-    -webkit-tap-highlight-color: transparent; }
-  .swipe-btn:active { transform: scale(0.92); }
-  .swipe-hint { display: none; }
-}
-
-/* iOS: safe areas, rubber-band, momentum scroll, 100vh fix */
-@supports (-webkit-touch-callout: none) {
-  .swipe-card { -webkit-touch-callout: none; -webkit-user-select: none; }
-  .swipe-btn { -webkit-tap-highlight-color: transparent; }
-  .tabbar { padding-bottom: env(safe-area-inset-bottom, 0px); }
-}
-
-/* Android: ripple-like active state on swipe buttons */
-@media (pointer: coarse) {
-  .swipe-btn:active { transform: scale(0.88); transition: transform 0.08s; }
-  .swipe-card { touch-action: pan-y; }
-  .ins-card { -webkit-tap-highlight-color: transparent; }
-}
-
 /* ==========================================================
    The approval panel, staffed.
 
@@ -2796,45 +2726,6 @@ input:required:invalid, .fld.req input:placeholder-shown { border-color: var(--p
                   calc(48px + env(safe-area-inset-bottom, 0px))
                   max(14px, env(safe-area-inset-left, 0px)); }
 }
-
-/* The approval panel is a 340px column beside the workspace. On a phone
-   there is no beside — it stacks underneath, where it is still reachable
-   but is not competing with the thing the seller opened. */
-@media (max-width: 900px) {
-  .shell-body { grid-template-columns: 1fr; }
-  .approvals { position: static; height: auto; max-height: none;
-    border-left: none; border-top: 1px solid var(--border); }
-
-  /* WHY IT ARRIVES SHUT.
-     "Stacks underneath" was true and still cost 2,261px — measured, nine
-     cards, 35% of the whole home screen — sitting below four groups of tiles
-     where nobody scrolls. A column beside the workspace can afford to show
-     everything at once because it costs no vertical space; the same column
-     stacked underneath cannot. So on a phone it arrives as one line saying
-     how many decisions are waiting, and opens when the seller wants them.
-     Nothing is hidden: the count is the point, and it is the honest summary
-     of what the panel contains. */
-  .approvals { padding-top: 4px; }
-  .ap-head {
-    padding: 14px 2px; margin: 0; cursor: pointer; gap: 10px;
-    min-height: 44px;
-  }
-  .ap-head::after {
-    content: "›"; margin-left: auto; font-size: 1.1875rem; color: var(--muted);
-    transition: transform .18s ease; flex: none;
-  }
-  .approvals:not(.shut) .ap-head::after { transform: rotate(90deg); }
-  .approvals.shut .ap-sub, .approvals.shut #approvalList { display: none; }
-  .approvals.shut .ap-head-actions { display: none; }
-  .ap-count {
-    background: var(--primary-soft); color: var(--primary);
-    border-radius: 99px; padding: 2px 9px; font-size: 0.75rem; font-weight: 700;
-    flex: none;
-  }
-}
-/* Beside the workspace there is nothing to fold away — the column is always
-   open and its header is not a button. */
-@media (min-width: 901px) { .ap-count { display: none; } }
 
 /* NOTE: there used to be `html, body { overflow-x: hidden }` here.
    It clipped every page at one viewport height.
@@ -3670,7 +3561,6 @@ input:required:invalid, .fld.req input:placeholder-shown { border-color: var(--p
    which ADDS to whatever `bottom` or `left` is in force at that width rather
    than replacing it. env() is 0 on every device without an inset, so none of
    this moves a desktop pixel.  */
-.approvals { top: calc(54px + env(safe-area-inset-top, 0px)); }
 .toast      { margin-bottom: env(safe-area-inset-bottom, 0px);
               margin-right:  env(safe-area-inset-right, 0px); }
 .busy-back  { margin-bottom: env(safe-area-inset-bottom, 0px);
