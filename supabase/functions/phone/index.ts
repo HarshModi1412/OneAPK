@@ -4,15 +4,24 @@
 // it. That key stays here. The app sends an email and password, gets a sign-in token,
 // and from then on this function only ever touches rows that belong to that account.
 //
+// index.ts    signing in, and the account's own rows and files
+// publish.ts  the seller's side of their shop: sending its pages, collecting its orders
+// shop.ts     the public side, for shoppers: /phone/shop/<shop>/<action>
+// common.ts   what they share
+//
 // Turn "Verify JWT" OFF for this function. It checks its own sign-in tokens.
 // Optional secret: CS_SECRET_KEY, the same value the website used, if it had one.
 // Without it, sales data the website saved cannot be opened.
 
-const BASE = Deno.env.get("SUPABASE_URL") ?? "";
-const KEY = adminKey();
+import {
+  BASE, base64url, caller, clean, hash, HASH_ROUNDS, json, limit, matches, note, open, ownKey, Refused, rest,
+  rounds, send, sha256, storage,
+} from "./common.ts";
+import { erase, forget, OWNER } from "./publish.ts";
+import { shop } from "./shop.ts";
+
 const BUCKET = Deno.env.get("DATA_BUCKET") || "user-datasets";
 const SESSION_DAYS = 30;
-const HASH_ROUNDS = 600_000;
 const MAX_BODY = 40 * 1024 * 1024;
 
 // What an account may do with its own rows: s = read, i = add, u = change, d = delete.
@@ -22,19 +31,13 @@ const TABLES: Record<string, string> = {
   purchase_orders: "siud", products: "siud", product_aliases: "siud", sites: "siud", media: "siud",
 };
 
-class Refused extends Error {
-  status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
-
 Deno.serve(async (req: Request) => {
+  const url = new URL(req.url), shoppers = url.pathname.split("/phone/shop/")[1];
+  if (shoppers) return shop(req, shoppers);
   try {
     if (req.method !== "POST") throw new Refused(405, "Open the One Tap Manager app instead.");
     if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) throw new Refused(413, "That file is too big.");
-    const op = new URL(req.url).searchParams.get("op") ?? "";
+    const op = url.searchParams.get("op") ?? "";
     if (op === "login") return json(await login(await req.json(), caller(req)));
     if (op === "register") return json(await register(await req.json(), caller(req)));
 
@@ -44,14 +47,17 @@ Deno.serve(async (req: Request) => {
     if (op === "key") return json({ key: await ownKey(me) });
     if (op === "rows") return json(await rows(me, await req.json()));
     if (op === "file") return json(await file(me, await req.json()));
+    if (Object.hasOwn(OWNER, op)) return json(await OWNER[op](me, await req.json()));
     if (op === "logout") {
       await rest(`sessions?token_hash=eq.${await sha256(token)}`, { method: "DELETE" });
       return json({ ok: true });
     }
     if (op === "delete_account") {
       const own = `email=eq.${encodeURIComponent(me)}`;
-      const pictures = (await rest(`media?${own}&select=id`)).map((row: any) => `media/${row.id}`);
-      if (pictures.length) await storage(`object/${BUCKET}`, send("DELETE", { prefixes: pictures }));
+      await forget(me);
+      const pictures = (await rest(`media?${own}&select=id`)).map((row: any) => row.id);
+      if (pictures.length) await storage(`object/${BUCKET}`, send("DELETE", { prefixes: pictures.map((id: string) => `media/${id}`) }));
+      await erase(pictures.map((id: string) => `shared/${id}`));
       for (const table of ["media", "sessions", "usage_logs", "users"]) await rest(`${table}?${own}`, { method: "DELETE" });
       return json({ ok: true });
     }
@@ -106,16 +112,6 @@ async function whoIs(token: string): Promise<string> {
   }
   throw new Refused(401, "Please sign in again.");
 }
-
-/** Refuse when `what` was noted `most` times in the last `minutes`. */
-async function limit(what: string, most: number, minutes: number) {
-  const since = new Date(Date.now() - minutes * 60_000).toISOString();
-  const seen = await rest(`usage_logs?email=eq.${encodeURIComponent(what)}&feature=eq.phone_guard` +
-    `&ts=gte.${encodeURIComponent(since)}&select=id&limit=${most}`);
-  if (seen.length >= most) throw new Refused(429, `Too many tries. Wait ${minutes} minutes and try again.`);
-}
-
-const note = (what: string) => rest("usage_logs", send("POST", { email: what, feature: "phone_guard" }));
 
 // ---------------------------------------------------------- the account's own rows
 
@@ -202,116 +198,4 @@ async function file(me: string, q: any) {
   options.headers = { ...options.headers, "x-upsert": "true" };
   const link = await storage(`object/upload/sign/${BUCKET}/${path}`, options);
   return { url: `${BASE}/storage/v1${link.url}` };
-}
-
-// -------------------------------------------------------------------- encryption
-
-/** Opens data the website encrypted with its one key. The key itself never leaves. */
-async function open(sealed: Uint8Array): Promise<Uint8Array> {
-  const saved = await rest("app_config?key=eq.fernet_key&select=value");
-  const keys = [Deno.env.get("CS_SECRET_KEY"), saved[0]?.value].filter(Boolean) as string[];
-  const text = new TextDecoder().decode(sealed).trim();
-  let raw: Uint8Array;
-  try { raw = bytes(text); } catch { throw new Refused(422, "Not encrypted data."); }
-  if (raw.length < 73 || raw[0] !== 0x80) throw new Refused(422, "Not encrypted data.");
-  for (const key of keys) {
-    const both = bytes(key.trim());
-    const check = await crypto.subtle.importKey("raw", both.slice(0, 16), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
-    if (!(await crypto.subtle.verify("HMAC", check, raw.slice(-32), raw.slice(0, -32)))) continue;
-    const secret = await crypto.subtle.importKey("raw", both.slice(16), "AES-CBC", false, ["decrypt"]);
-    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-CBC", iv: raw.slice(9, 25) }, secret, raw.slice(25, -32)));
-  }
-  throw new Refused(422, "This was saved with a different key.");
-}
-
-/** A key only this account gets. The app encrypts what it saves with it. */
-async function ownKey(me: string): Promise<string> {
-  const read = () => rest("app_config?key=eq.phone_key&select=value");
-  let [row] = await read();
-  if (!row) {
-    const value = base64url(crypto.getRandomValues(new Uint8Array(32)));
-    await rest("app_config?on_conflict=key", {
-      ...send("POST", { key: "phone_key", value }),
-      headers: { "content-type": "application/json", prefer: "resolution=ignore-duplicates" },
-    });
-    [row] = await read();
-  }
-  const root = await crypto.subtle.importKey("raw", bytes(row.value), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", root, new TextEncoder().encode(me))));
-}
-
-// ---------------------------------------------------------------------- passwords
-// The same format as backend/core/auth.py: pbkdf2$rounds$salt$hash
-
-function parts(stored: string): [number, string, string] | null {
-  const bits = stored.startsWith("pbkdf2$") ? stored.slice(7).split("$") : [];
-  if (bits.length === 3) return [Number(bits[0]), bits[1], bits[2]];
-  if (bits.length === 2) return [OLD_ROUNDS, bits[0], bits[1]];
-  return null;
-}
-
-const OLD_ROUNDS = 100_000;
-const rounds = (stored: string) => parts(stored)?.[0] ?? 0;
-
-async function derive(password: string, salt: string, count: number): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const salted = Uint8Array.from(salt.match(/../g) ?? [], (h) => parseInt(h, 16));
-  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: salted, iterations: count }, key, 256));
-}
-
-async function hash(password: string): Promise<string> {
-  const salt = hex(crypto.getRandomValues(new Uint8Array(16)).buffer);
-  return `pbkdf2$${HASH_ROUNDS}$${salt}$${await derive(password, salt, HASH_ROUNDS)}`;
-}
-
-async function matches(password: string, stored: string): Promise<boolean> {
-  const p = parts(stored);
-  // Very old rows held the password itself. Compared as hashes, so timing says nothing.
-  const [a, b] = p ? [await derive(password, p[1], p[0]), p[2]] : [await sha256(password), await sha256(stored)];
-  let different = a.length ^ b.length;
-  for (let i = 0; i < a.length; i++) different |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return different === 0;
-}
-
-// ------------------------------------------------------------------------ helpers
-
-function adminKey(): string {
-  try {
-    const key = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
-    if (key) return key;
-  } catch { /* an older project has only the key below */ }
-  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-}
-
-async function call(path: string, init: any, fine: number[]) {
-  const headers: Record<string, string> = { apikey: KEY, ...init.headers };
-  if (KEY.startsWith("ey")) headers.authorization = `Bearer ${KEY}`;
-  const res = await fetch(`${BASE}/${path}`, { ...init, headers });
-  const text = await res.text();
-  if (fine.includes(res.status)) return null;
-  if (res.status === 409) throw new Refused(409, "That is already taken.");
-  if (!res.ok) throw new Error(`${init.method ?? "GET"} ${path.split("?")[0]} ${res.status} ${text.slice(0, 300)}`);
-  return text ? JSON.parse(text) : [];
-}
-
-const rest = (path: string, init: any = {}) => call(`rest/v1/${path}`, init, []);
-const storage = (path: string, init: any, fine: number[] = []) => call(`storage/v1/${path}`, init, fine);
-
-const send = (method: string, body?: unknown): any => ({
-  method, body: body === undefined ? undefined : JSON.stringify(body),
-  headers: { "content-type": "application/json", prefer: "return=representation" },
-});
-
-const json = (body: unknown, status = 200) => Response.json(body, { status });
-const clean = (email: unknown) => String(email ?? "").trim().toLowerCase();
-const caller = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-const base64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replaceAll("+", "-").replaceAll("/", "_");
-
-function bytes(text: string): Uint8Array {
-  const raw = atob(text.replaceAll("-", "+").replaceAll("_", "/"));
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
 }

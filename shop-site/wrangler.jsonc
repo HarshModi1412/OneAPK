@@ -1,0 +1,17 @@
+// The Cloudflare site that puts sellers' shops on the internet. See README.md here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shops",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  // Styles and scripts. Cloudflare serves these itself, without running the code in src/.
+  "assets": { "directory": "./public" },
+  "vars": {
+    // The Supabase project. This address is public; its keys are not and never belong here.
+    "SUPABASE": "https://sangdseiyjeuvppzmwao.supabase.co"
+  },
+  // At most 120 shop actions a minute from one visitor. Page views are not counted.
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],
+  "observability": { "enabled": true }
+}

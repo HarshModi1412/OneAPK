@@ -138,7 +138,13 @@ def _load_app(files_dir: str):
     else:
         auth._sessions = SavedSessions(os.path.join(files_dir, "sessions.json"), auth.SESSION_TTL_DAYS)
     from backend import main
-    return main.app
+    if not SUPABASE_PROJECT:
+        from backend.core import publicurl
+        publicurl.shop_host = lambda: {"base": "", "note": "It is not on the internet yet."}
+        return main.app
+    import phone_shop
+    phone_shop.install(files_dir)
+    return phone_shop.watched(main.app)
 
 
 def start(files_dir: str) -> str:
@@ -181,6 +187,9 @@ def run_scheduled_jobs(files_dir: str) -> str:
     r = requests.post(f"http://{HOST}:{PORT}/api/admin/tick", timeout=600,
                       cookies={COOKIE: start(files_dir)}, headers={"X-Admin-Token": _admin_token})
     r.raise_for_status()
+    if SUPABASE_PROJECT:
+        import phone_shop
+        phone_shop.refresh()          # now, because Android may stop the app when this returns
     return r.text
 
 

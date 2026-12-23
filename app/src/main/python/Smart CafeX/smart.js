@@ -10579,9 +10579,30 @@ function shopPath() {
   return (_siteMeta && _siteMeta.public_path) || `/s/${_site.handle}`;
 }
 
+/* Shops are at this very address, except in the Android app: that runs on the
+   phone, so the server says where its shops are (`hosting`). The link is empty
+   until they are on the internet, and then no screen may show one. */
+function shopHost() { return (_siteMeta && _siteMeta.hosting) || { base: location.origin }; }
+function shopUrl() { return shopHost().base && shopPath() ? shopHost().base + shopPath() : ""; }
+function liveLine() {
+  const url = shopUrl(), note = shopHost().note;
+  return (url ? `Live at <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>` : "Published")
+    + (note ? `. ${esc(note)}` : "");
+}
+/* Keeps "Putting your shop online" honest: asks again until it is done. */
+function watchHosting() {
+  const el = $("siteLive");
+  if (!el || !shopHost().pending) return;
+  setTimeout(async () => {
+    if (!document.contains(el)) return;
+    try { _siteMeta.hosting = (await api("/api/site/state")).hosting; } catch (e) { return; }
+    el.innerHTML = liveLine();
+    watchHosting();
+  }, 3000);
+}
+
 function renderSite() {
   const live = _site.published && _site.handle;
-  const url = shopPath();
 
   const rail = STEPS.map((st, i) => {
     const done = i < stepIndex();
@@ -10597,8 +10618,8 @@ function renderSite() {
         <span class="site-dot ${live ? "live" : ""}"></span>
         <div>
           <b>${esc(_site.brand || "Your website")}</b>
-          <div class="muted tiny">${live
-            ? `Live at <a href="${esc(url)}" target="_blank" rel="noopener">${esc(location.origin + url)}</a>`
+          <div class="muted tiny"${live ? ' id="siteLive"' : ""}>${live
+            ? liveLine()
             : "Draft: only you can see it"}</div>
         </div>
       </div>
@@ -10614,6 +10635,7 @@ function renderSite() {
   $("sitePub").onclick = togglePublish;
   document.querySelectorAll("[data-step]").forEach((b) => b.onclick = () => goStep(b.dataset.step));
   renderStep();
+  watchHosting();
 }
 
 async function goStep(id) {
@@ -10762,14 +10784,14 @@ function stepSetup() {
     </div>
 
     <div class="sup-sub">Web address</div>
-    <p class="muted tiny" style="margin:0 0 10px;">Your site always lives here. Pointing your own domain at it below does not take this address away.</p>
+    <p class="muted tiny" style="margin:0 0 10px;">Your site always lives here.${_siteMeta.hosting ? "" : " Pointing your own domain at it below does not take this address away."}</p>
     <div class="handle-row">
-      <span class="handle-pre">${esc(location.origin)}/</span>
+      <span class="handle-pre">${esc(shopHost().base)}/</span>
       <input id="siteHandle" value="${esc(_site.handle || "")}" placeholder="${esc((_siteMeta && _siteMeta.suggested_handle) || "your-company")}" />
       <span class="handle-state" id="handleState"></span>
     </div>
 
-    <div class="sup-sub">Your own domain <span class="muted tiny">optional</span></div>
+    ${_siteMeta.hosting ? "" : `<div class="sup-sub">Your own domain <span class="muted tiny">optional</span></div>
     <div class="sup-form-grid" style="grid-template-columns:1fr;">
       <label>Domain you own
         <input id="siteDomain" value="${esc(_site.custom_domain || "")}" placeholder="korastudio.com" /></label>
@@ -10790,7 +10812,7 @@ function stepSetup() {
         <button class="btn ghost sm" id="siteDomCheck" type="button">${sic("refresh")}Check it</button>
         <span class="muted tiny" id="siteDomState"></span>
       </div>
-    </div>
+    </div>`}
 
     <div class="sup-sub" id="setupLegal">Legal and contact details</div>
     <p class="muted tiny" style="margin:0 0 10px;">Every shop selling in India has to show who runs it
@@ -11436,7 +11458,7 @@ async function renderGateway() {
 /* ============================= STEP 5: PUBLISH =========================== */
 function stepPublish() {
   const c = _siteMeta.counts;
-  const url = location.origin + shopPath();
+  const url = shopUrl();
   const checks = [
     [!!_site.brand, "Brand name set"],
     [!!_site.handle, "Web address chosen"],
@@ -11460,15 +11482,16 @@ function stepPublish() {
           : "You can still publish, the warnings above are things shoppers will notice."}</p>
       <div class="row" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
         <button class="btn ${_site.published ? "ghost" : "primary"}" id="pubBtn">${_site.published ? "Unpublish site" : "Publish my site"}</button>
-        ${_site.published ? `<a class="btn ghost" href="${esc(shopPath())}" target="_blank" rel="noopener">Visit site ↗</a>` : ""}
+        ${_site.published ? `<a class="btn ghost" href="${esc(url || shopPath())}" target="_blank" rel="noopener">${url ? "Visit site ↗" : "See it here"}</a>` : ""}
       </div>
     </div>
     <div class="card">
       <h4 style="margin:0 0 12px;">Your link</h4>
-      <div class="share-row"><input id="shareUrl" readonly value="${esc(url)}" /><button class="btn ghost sm" id="copyUrl">Copy</button></div>
-      <p class="muted tiny" style="margin-top:10px;">Share this anywhere: Instagram bio, WhatsApp, a QR code on your packaging.</p>
-      <div class="sup-sub">Custom domain</div>
-      <p class="muted tiny" style="margin:0;">Not set up yet. When you're ready to point your own domain here, say the word and we'll wire it up.</p>
+      ${url ? `<div class="share-row"><input id="shareUrl" readonly value="${esc(url)}" /><button class="btn ghost sm" id="copyUrl">Copy</button></div>
+      <p class="muted tiny" style="margin-top:10px;">Share this anywhere: Instagram bio, WhatsApp, a QR code on your packaging.</p>`
+      : `<p class="muted tiny" style="margin:0;">${esc(shopHost().note || "Choose a web address in Setup first.")}</p>`}
+      ${_siteMeta.hosting ? "" : `<div class="sup-sub">Custom domain</div>
+      <p class="muted tiny" style="margin:0;">Not set up yet. When you're ready to point your own domain here, say the word and we'll wire it up.</p>`}
     </div>
   </div>`;
 }
@@ -11704,7 +11727,7 @@ async function togglePublish() {
     const d = await api("/api/site/publish", { method: "POST", json: { published: want } });
     _siteMeta = d; _site = JSON.parse(JSON.stringify(d.site)); _siteDirty = false;
     renderSite();
-    toast(want ? `Live at ${location.origin}${shopPath()}` : "Site unpublished");
+    toast(!want ? "Site unpublished" : shopUrl() ? `Live at ${shopUrl()}` : "Site published");
   } catch (e) { toast(e.message, 5000); }
 }
 

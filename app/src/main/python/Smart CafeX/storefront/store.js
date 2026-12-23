@@ -20,7 +20,7 @@
 /* Which shop this page is. Normally the address carries it (/s/<handle>), but
    on the seller's own domain the path is just "/" — so the server stamps the
    handle into the page and that wins. */
-const HANDLE = (window.__STORE_HANDLE__
+const HANDLE = (document.querySelector('meta[name="store-handle"]')?.content
   || decodeURIComponent(location.pathname.split("/s/")[1] || "").replace(/\/.*$/, ""));
 const LS_CART = "cs_cart_" + HANDLE;
 const LS_TOKEN = "cs_tok_" + HANDLE;
@@ -427,6 +427,14 @@ function readHash() {
   if (!h) { S.route = { name: "home" }; return; }
   const [name, id] = h.split("/");
   S.route = { name, id };
+}
+/* A product shared by its own address, <shop>/p/<name>-<id>, opens on that
+   product. The address becomes the shop's, so Back and Home work as usual. */
+function readProductLink() {
+  const m = /^(.*)\/p\/(?:[^/]*-)?(\w+)\/?$/.exec(location.pathname);
+  if (!m || location.hash) return;
+  const found = S.products.some((p) => p.id === m[2]);
+  history.replaceState(null, "", (m[1] || "/") + location.search + (found ? `#product/${m[2]}` : ""));
 }
 
 /* ------------------------------------------------------------------ chrome */
@@ -1918,6 +1926,7 @@ function scrollToRegion(key) {
   const qIsDiscount = !!QS.get("code");
   if (qcode) store(LS_CODE, qcode);
   S.coupon = store(LS_CODE) || "";
+  readProductLink();
   readHash();
   el("boot").hidden = true; el("app").hidden = false;
   // The server put a plain-HTML copy of this page in the document so that a

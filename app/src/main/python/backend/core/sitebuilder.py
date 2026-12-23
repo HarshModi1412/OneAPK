@@ -26,6 +26,7 @@ import threading
 import time
 
 import pandas as pd
+from fastapi import HTTPException
 
 from backend.core import auth, db, products, user_store
 
@@ -600,6 +601,14 @@ def handle_reserved(handle: str) -> bool:
     return h in RESERVED_HANDLES or h in ROUTE_RESERVED
 
 
+def public_path(handle: str) -> str:
+    """The address shops are shared by: /<company>, or /s/<company> when the
+    short form is a page of the app itself. "" before there is a handle."""
+    if not handle:
+        return ""
+    return f"/s/{handle}" if handle_reserved(handle) else f"/{handle}"
+
+
 def handle_available(handle: str, for_email: str = "") -> bool:
     h = normalise_handle(handle)
     if not h or handle_reserved(h) or len(h) < 3:
@@ -614,12 +623,9 @@ def resolve_handle(handle: str) -> str | None:
     if not h:
         return None
     if db.SUPABASE_ENABLED:
-        try:
-            row = db.fetch_one(T_SITE, {"handle": h})
-            if row:
-                return (row.get("email") or "").strip().lower() or None
-        except Exception:  # noqa: BLE001 - table may not exist yet
-            pass
+        row = db.fetch_one(T_SITE, {"handle": h})
+        if row:
+            return (row.get("email") or "").strip().lower() or None
     with _lock:
         return _read_index().get(h)
 
@@ -769,10 +775,7 @@ def resolve_domain(domain: str) -> str:
         # The seller may have saved either form, and the customer may type
         # either; both have to land on the shop.
         for cand in (d, twin):
-            try:
-                row = db.fetch_one(T_SITE, {"config->>custom_domain": cand})
-            except Exception:  # noqa: BLE001 - table may not exist yet
-                row = None
+            row = db.fetch_one(T_SITE, {"config->>custom_domain": cand})
             if row and row.get("handle"):
                 found = normalise_handle(row["handle"])
                 break
@@ -957,14 +960,17 @@ def get_site(email: str) -> dict:
     email = (email or "").strip().lower()
     raw = None
     if db.SUPABASE_ENABLED:
-        try:
-            row = db.fetch_one(T_SITE, {"email": email})
-            if row:
-                raw = row.get("config")
-                if isinstance(raw, str):
+        # On the website a read that fails, or a table not set up yet, gives None.
+        # On a phone it raises (phone_cloud.py): a shop that could not be read must
+        # not look like one that was never made, or it would be taken offline.
+        row = db.fetch_one(T_SITE, {"email": email})
+        if row:
+            raw = row.get("config")
+            if isinstance(raw, str):
+                try:
                     raw = json.loads(raw)
-        except Exception:  # noqa: BLE001
-            raw = None
+                except ValueError:
+                    raw = None
     if raw is None:
         raw = user_store.get_key(email, SITE_KEY, None)
     site = _merge(default_site(email), raw or {})
@@ -1186,6 +1192,8 @@ def _persist(email: str, site: dict) -> None:
                 "published": bool(site["published"]),
                 "config": site, "updated_at": site["updated_at"],
             }, on_conflict="email")
+        except HTTPException:   # a phone that lost its signal (phone_cloud.py): say so
+            raise
         except Exception:  # noqa: BLE001 - run supabase/site.sql to enable
             import logging
             logging.getLogger("sitebuilder").warning(
@@ -1677,8 +1685,10 @@ def storefront_jsonld(handle: str, site: dict, catalogue: list[dict],
                       "url": shop_url, "name": brand,
                       "publisher": {"@id": shop_url + "#shop"}})
 
+    # "<" is written as \u003c, or a product named "</script>..." would end the
+    # script tag this goes into and put its own HTML on the page.
     return _json.dumps({"@context": "https://schema.org", "@graph": graph},
-                       ensure_ascii=False, separators=(",", ":"))
+                       ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 def storefront_fallback_html(handle: str, site: dict, catalogue: list[dict],

@@ -18,6 +18,7 @@ class OneTapApp : Application() {
 
         createNotificationChannel()
         WorkScheduler.scheduleDailyRefresh(this)
+        WorkScheduler.scheduleShopOrders(this)
     }
 
     private fun createNotificationChannel() {

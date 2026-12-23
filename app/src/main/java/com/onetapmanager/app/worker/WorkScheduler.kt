@@ -13,6 +13,17 @@ import java.util.concurrent.TimeUnit
 object WorkScheduler {
 
     private const val DAILY_WORK_NAME = "daily_refresh"
+    private const val ORDERS_WORK_NAME = "shop_orders"
+
+    /** 15 minutes is the shortest Android allows. */
+    fun scheduleShopOrders(context: Context) {
+        val request = PeriodicWorkRequestBuilder<ShopOrdersWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            ORDERS_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request
+        )
+    }
 
     fun scheduleDailyRefresh(context: Context, hour: Int = 7) {
         val constraints = Constraints.Builder()

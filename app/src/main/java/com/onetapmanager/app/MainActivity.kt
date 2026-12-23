@@ -1,5 +1,6 @@
 package com.onetapmanager.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.ActivityNotFoundException
@@ -27,6 +28,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -38,6 +40,7 @@ import com.onetapmanager.app.web.FilePicker
 import com.onetapmanager.app.web.PageHelper
 import com.onetapmanager.app.web.PhoneServer
 import com.onetapmanager.app.web.StartScreen
+import com.onetapmanager.app.worker.OrderNotice
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,6 +54,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var startScreen: StartScreen
     private val filePicker = FilePicker(this)
     private var popup: Dialog? = null
+    private val askToNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    private var askedToNotify = false
 
     /** False when this phone's WebView is too old to tell the page about the status bar. */
     private var pageHandlesBars = true
@@ -109,6 +114,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
+        // Once there is a shop, not at first launch: then it is clear what it is for.
+        if (!askedToNotify && !OrderNotice.mayShow(this) && OrderNotice.shopIsOpen(this)) {
+            askedToNotify = true
+            askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     override fun onDestroy() {

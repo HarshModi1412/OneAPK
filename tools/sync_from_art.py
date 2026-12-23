@@ -8,6 +8,9 @@ The copy keeps the web project's own folder layout, because backend/main.py find
 its pages relative to itself. What is copied is what a deploy would get: every
 file git knows about in the two app folders, including edits not committed yet.
 
+The shops' own styles and scripts are also copied to shop-site/public, which Cloudflare
+serves. After changing those, publish shop-site again (see its README).
+
 data/ is an allow-list on purpose. backend/main.py creates accounts from
 data/user.csv when it finds one, so copying that file would put every seller's
 email and password hash inside the app.
@@ -23,6 +26,13 @@ PROJECT = Path(__file__).resolve().parent.parent
 DEST = PROJECT / "app" / "src" / "main" / "python"
 APP_DIRS = ("backend", "Smart CafeX")
 DATA_FILES = ("data/sample_transactions.csv",)
+SITE = PROJECT / "shop-site" / "public"
+SITE_FILES = {                    # in shop-site/public -> in the web app
+    **{f"store-static/{n}": f"Smart CafeX/storefront/{n}"
+       for n in ("store.css", "designs.css", "store.js", "designs.js")},
+    "oops.js": "Smart CafeX/storefront/oops.js",
+    "consent.js": "Smart CafeX/storefront/consent.js",
+}
 
 
 def source_files(source: Path) -> list[str]:
@@ -55,6 +65,8 @@ def differences(source: Path, names: list[str]) -> list[str]:
             out.append(f"missing  {n}")
         elif digest(source / n) != digest(DEST / n):
             out.append(f"differs  {n}")
+    out += [f"differs  shop-site/public/{here}" for here, there in SITE_FILES.items()
+            if not (SITE / here).is_file() or digest(SITE / here) != digest(source / there)]
     return out
 
 
@@ -71,6 +83,9 @@ def main() -> None:
         for n in names:
             (DEST / n).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(args.source / n, DEST / n)
+        for here, there in SITE_FILES.items():
+            (SITE / here).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(args.source / there, SITE / here)
 
     diff = differences(args.source, names)
     if diff:

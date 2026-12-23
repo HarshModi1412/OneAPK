@@ -11,7 +11,8 @@ python tools/sync_from_art.py
 
 This copies the web app from `../Art` and checks that every file is identical.
 To only check, add `--check`. Never edit `backend/` or `Smart CafeX/` in this
-project; the next copy replaces them.
+project; the next copy replaces them. If the shop designs changed, also publish
+`shop-site` again (see its README).
 
 ## Building
 
@@ -50,7 +51,9 @@ them. Never put keys there.
 | `app/requirements-android.txt` | Its libraries, at versions that exist for Android |
 | `python/jiter.py` | Stands in for the one needed library with no Android build |
 | `MainActivity.kt`, `web/` | The screen, file picker, camera, downloads, links |
-| `worker/` | Runs the website's scheduled job once a day |
+| `python/phone_cloud.py`, `supabase/functions/phone` | Signs in and keeps data in Supabase |
+| `python/phone_shop.py`, `shop-site` | Puts sellers' shops on the internet and brings orders back |
+| `worker/` | Runs the website's scheduled job once a day, and looks for new orders every 15 minutes |
 | `ui/`, `bridge/`, `data/` (Kotlin) | The earlier hand-written screens. No longer opened |
 
 What needs the public website, and so cannot work from a phone alone, is listed in

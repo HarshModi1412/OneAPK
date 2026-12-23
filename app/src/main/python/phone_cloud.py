@@ -37,6 +37,7 @@ KEEP = 20                # seconds, for background jobs, which can run for minut
 MOST = 1000              # rows Supabase sends in one answer: this many may not be all of them
 _pool = ThreadPoolExecutor(8, thread_name_prefix="supabase")
 _changes: dict = {}      # table -> how many times this phone has written to it
+on_change = None         # called with the table after a write, or "account" after a sign-in (phone_shop.py)
 
 
 # ------------------------------------------------------------------ talking to it
@@ -87,6 +88,8 @@ def _remembered(kept: dict, name: str):
 def _changed(name: str) -> None:
     with _lock:
         _changes[name] = _changes.get(name, 0) + 1
+    if on_change:
+        on_change(name)
 
 
 def _table(kept: dict, table: str, group: tuple) -> list:
@@ -279,6 +282,7 @@ def _remember(email: str, token: str) -> None:
         with open(_file + ".tmp", "w", encoding="utf-8") as fh:
             json.dump(_account, fh)
         os.replace(_file + ".tmp", _file)
+    _changed("account")
 
 
 def _forget() -> None:
@@ -350,10 +354,11 @@ def install(address: str, files_dir: str) -> None:
         pass
 
     import newer_pandas
-    from backend.core import auth, db, secrets_store, user_store
+    from backend.core import auth, db, products, secrets_store, supply, user_store
     db.SUPABASE_ENABLED = True
     db.client = lambda: _client
     db._read = db._write = _run
+    products._safe_fetch = supply._safe_fetch = db.fetch_all      # these hid a failed read too
     secrets_store._fernet = _Cipher
     user_store.pickle = newer_pandas
     auth.load_users = lambda: _Accounts({current_email(): ""} if _account else {})
