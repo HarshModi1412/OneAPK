@@ -135,6 +135,7 @@ def refresh() -> None:
         try:
             with user_store.job_scope():
                 _collect(email)
+                _settle(email)
             with user_store.job_scope():      # a new one, to read what was just saved
                 _publish(email)
             _finish()
@@ -211,6 +212,7 @@ def _collect_now() -> None:
 
 def _collect(email: str) -> int:
     """Save what shoppers did into the account. Answers how many things were new.
+    _settle does the rest, which takes longer and which the Orders page need not wait for.
 
     The signal can go at any moment, so shop.json says what is still to be done:
       collected  rows that are saved, and that Supabase may let go of
@@ -220,7 +222,7 @@ def _collect(email: str) -> int:
       sums       sales or reviews were added, and the totals are not made again yet
     """
     global _sent
-    from backend.core import cache, products, replenish, store_reviews, storefront
+    from backend.core import cache, store_reviews, storefront
     if _saved.get("email") != email:
         _switch(email)
         _sent = ""
@@ -251,6 +253,16 @@ def _collect(email: str) -> int:
             _cancel(email, data)
         _save(collected=[*_saved["collected"], row["id"]], trying=0, **after)
 
+    if new:
+        cache.clear(email)
+    return len(new)
+
+
+def _settle(email: str) -> None:
+    """Take the stock of new orders, and make the totals again."""
+    from backend.core import cache, products, replenish, store_reviews, storefront
+    if not (_saved["stock"] or _saved["sums"]):
+        return
     while _saved["stock"]:
         first, rest = _saved["stock"][0], _saved["stock"][1:]
         if first["left"]:
@@ -267,9 +279,7 @@ def _collect(email: str) -> int:
         storefront.sync_sales(email)
         store_reviews.sync(email)
         _save(sums=False)
-    if new:
-        cache.clear(email)
-    return len(new)
+    cache.clear(email)
 
 
 def _visit(email: str, data: dict) -> None:
