@@ -49,9 +49,10 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true });
     }
     if (op === "delete_account") {
-      for (const table of ["sessions", "usage_logs", "users"]) {
-        await rest(`${table}?email=eq.${encodeURIComponent(me)}`, { method: "DELETE" });
-      }
+      const own = `email=eq.${encodeURIComponent(me)}`;
+      const pictures = (await rest(`media?${own}&select=id`)).map((row: any) => `media/${row.id}`);
+      if (pictures.length) await storage(`object/${BUCKET}`, send("DELETE", { prefixes: pictures }));
+      for (const table of ["media", "sessions", "usage_logs", "users"]) await rest(`${table}?${own}`, { method: "DELETE" });
       return json({ ok: true });
     }
     throw new Refused(404, "Unknown request.");
