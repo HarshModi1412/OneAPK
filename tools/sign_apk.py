@@ -2,6 +2,10 @@
 
     python tools/sign_apk.py                 newest OneTapManager-apk*.zip in Downloads
     python tools/sign_apk.py app.apk out.apk
+    python tools/sign_apk.py --supabase https://abcd1234.supabase.co
+
+--supabase connects the app to the accounts in that Supabase project. The address is
+public. Never put a key in the app.
 
 GitHub signs with a different temporary key each time, and Android only updates an
 app when the key is the same. The key is in ../OneTapManager-signing, never in git.
@@ -10,6 +14,7 @@ Needs: pip install cryptography. Format: source.android.com, "APK Signature Sche
 import argparse
 import hashlib
 import io
+import re
 import struct
 import zipfile
 from pathlib import Path
@@ -69,11 +74,26 @@ def signed_digest(signing_block: bytes) -> bytes:
     raise SystemExit("This APK is not signed in the expected way.")
 
 
-def sign(apk: bytes, key, cert) -> bytes:
+def with_address(files: bytes, listing: bytes, end: bytes, address: str) -> tuple[bytes, bytes, bytes]:
+    """The same parts with assets/supabase.txt added. PhoneServer.kt reads it."""
+    apk = io.BytesIO(files + listing + end[:16] + struct.pack("<I", len(files)) + end[20:])
+    with zipfile.ZipFile(apk, "a") as z:
+        # Compressed, because Android wants uncompressed files lined up in a special way.
+        z.writestr(zipfile.ZipInfo("assets/supabase.txt"), address, zipfile.ZIP_DEFLATED)
+    data = apk.getvalue()
+    end_at = data.rindex(b"PK\5\6")
+    listing_at = struct.unpack_from("<I", data, end_at + 16)[0]
+    return data[:listing_at], data[listing_at:end_at], data[end_at:]
+
+
+def sign(apk: bytes, key, cert, address: str = "") -> bytes:
     files, old, listing, end = split(apk)
     summed = digest(files, listing, end)
     if summed != signed_digest(old):
         raise SystemExit("This APK is damaged or was changed after it was built. Download it again.")
+    if address:
+        files, listing, end = with_address(files, listing, end, address)
+        summed = digest(files, listing, end)
     algorithm = struct.pack("<I", RSA_SHA256)
     data = block(block(algorithm + block(summed))) + block(block(cert.public_bytes(Encoding.DER))) + block(b"")
     signature = key.sign(data, padding.PKCS1v15(), hashes.SHA256())
@@ -92,7 +112,11 @@ def main() -> None:
     ask.add_argument("apk", nargs="?", type=Path)
     ask.add_argument("out", nargs="?", type=Path)
     ask.add_argument("--key", type=Path, default=here.parent / "OneTapManager-signing")
+    ask.add_argument("--supabase", default="", metavar="ADDRESS")
     args = ask.parse_args()
+    address = args.supabase.strip().rstrip("/")
+    if address and not re.fullmatch(r"https://[a-z0-9]{20}\.supabase\.co", address):
+        raise SystemExit("--supabase must look like https://abcdefghijklmnopqrst.supabase.co")
     source = args.apk
     if source is None:
         found = sorted((Path.home() / "Downloads").glob("OneTapManager-apk*.zip"), key=lambda p: p.stat().st_mtime)
@@ -105,8 +129,9 @@ def main() -> None:
     password = (args.key / "password.txt").read_bytes().strip()
     key, cert, _ = pkcs12.load_key_and_certificates((args.key / "onetapmanager.p12").read_bytes(), password)
     out = args.out or source.with_name("OneTapManager.apk")
-    out.write_bytes(sign(apk, key, cert))
+    out.write_bytes(sign(apk, key, cert, address))
     print(f"Signed: {out}\nFrom:   {source}\nKey:    {cert.fingerprint(hashes.SHA256()).hex()}")
+    print(f"Accounts: {address or 'kept on the phone only'}")
 
 
 if __name__ == "__main__":

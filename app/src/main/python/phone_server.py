@@ -21,8 +21,11 @@ PORT = 8765
 COOKIE = "otm_shell"
 START_TIMEOUT = 60
 
-# The Supabase project with the accounts, such as "https://abcd1234.supabase.co". Its
-# address is public; its keys are not and never belong here. See phone_cloud.py.
+# The Supabase project with the accounts, such as "https://abcd1234.supabase.co". Leave
+# it empty here: PhoneServer.kt sets it from assets/supabase.txt, which
+# tools/sign_apk.py --supabase adds. So GitHub's builds have none, and its tests, which
+# sign up made-up people, cannot reach the real accounts. The address is public; its
+# keys are not and never belong in the app. See phone_cloud.py.
 # Empty: accounts and data are kept on this phone only.
 SUPABASE_PROJECT = ""
 

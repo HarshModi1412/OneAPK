@@ -26,11 +26,13 @@ jobs:
           mkdir testkey && printf throwaway > testkey/password.txt
           openssl req -x509 -newkey rsa:4096 -nodes -keyout k.pem -out c.pem -days 2 -subj "/CN=Test"
           openssl pkcs12 -export -inkey k.pem -in c.pem -passout file:testkey/password.txt -out testkey/onetapmanager.p12
-          python tools/sign_apk.py app/build/outputs/apk/debug/app-debug.apk signed.apk --key testkey
+          python tools/sign_apk.py app/build/outputs/apk/debug/app-debug.apk signed.apk --key testkey --supabase https://abcdefghijklmnopqrst.supabase.co
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/zipalign" -c 4 signed.apk
           "$tools/apksigner" verify --verbose --print-certs signed.apk > checked.txt
           cat checked.txt
+          test "$(unzip -p signed.apk assets/supabase.txt)" = https://abcdefghijklmnopqrst.supabase.co
+          unzip -tq signed.apk
           grep -q "$(openssl x509 -in c.pem -outform DER | sha256sum | cut -d' ' -f1)" checked.txt
           echo "::notice::Google's checker accepts an APK signed by tools/sign_apk.py"
 
@@ -43,11 +45,6 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      # These tests sign up made-up people. They must never do that in the real project.
-      - name: Keep the tests away from the real accounts
-        run: |
-          sed -i 's/^SUPABASE_PROJECT = .*/SUPABASE_PROJECT = ""/' app/src/main/python/phone_server.py
-          tr -d '\r' < app/src/main/python/phone_server.py | grep -qx 'SUPABASE_PROJECT = ""'
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules

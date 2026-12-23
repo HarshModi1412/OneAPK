@@ -6,10 +6,13 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.onetapmanager.app.web.PhoneServer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -32,6 +35,14 @@ class RealAppTest {
             ask(scenario, USE_THE_APP)
             assertEquals(SALES, waitFor(scenario, SALES, "[window.phoneTest || \"waiting\"]"))
         }
+    }
+
+    /** GitHub's build has no Supabase address, so these tests cannot reach the real accounts. */
+    @Test
+    fun readsTheSupabaseAddressFromTheApk() {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        assertEquals("", PhoneServer.textAsset(assets, "supabase.txt"))
+        assertTrue(PhoneServer.textAsset(assets, "chaquopy/build.json").startsWith("{"))
     }
 
     private fun waitFor(scenario: ActivityScenario<MainActivity>, wanted: String, js: String): String {
