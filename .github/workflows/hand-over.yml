@@ -1,0 +1,18 @@
+# Temporary: lets the owner's computer fetch one tested build without a browser.
+# It removes the download again after 10 minutes. Delete this file afterwards.
+name: Hand over the APK
+on:
+  push:
+    paths: [.github/workflows/hand-over.yml]
+permissions: { contents: write, actions: read }
+jobs:
+  hand-over:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - run: gh api "repos/$GH_REPO/actions/artifacts/17694747557/zip" > OneTapManager-apk.zip
+      - run: echo "6995226aa11a45234aa49493237a7d7e9be3d702e9705f57695cb84a487cceed  OneTapManager-apk.zip" | sha256sum -c
+      - run: gh release create apk-for-pickup OneTapManager-apk.zip --prerelease --target "$GITHUB_SHA" --title "Test build" --notes "Removed automatically after 10 minutes."
+      - run: sleep 600
+      - if: always()
+        run: gh release delete apk-for-pickup --cleanup-tag --yes
