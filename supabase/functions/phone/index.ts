@@ -139,6 +139,10 @@ async function rows(me: string, q: any) {
   }
   if (action === "delete") return { data: await rest(`${table}?${where}`, send("DELETE")) };
 
+  // The web app also keeps a list of its own under a made-up account. Saving that as the
+  // seller's row would replace everything the seller has.
+  if (q.row?.email && clean(q.row.email) !== me) throw new Refused(403, "Not allowed from the app.");
+
   const row = { ...q.row, email: me };
   if (action === "insert") return { data: await rest(table, send("POST", row)) };
   if (action === "update") {
